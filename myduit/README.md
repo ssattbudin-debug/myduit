@@ -137,7 +137,7 @@ Results are saved in the browser, so refreshing doesn't lose them. Use *Clear al
 | Model Testing & Performance Analysis (2) | `evaluate.html` results: confusion matrix, per-class table, per-condition table, response time, plus *why* errors happen (e.g. RM1 vs RM50 have similar blue tones, folded notes hide the number) |
 | Video: analysis of results (1) | Show the confusion matrix PNG and explain the weakest class/condition |
 
-## 7. Known limitations (state these honestly in the report)
+## 7. Known limitations 
 
 - It only recognises the current 4th-series notes. Older series, RM2 and commemorative notes (RM60/RM600) are out of scope.
 - It is not a counterfeit detector: a colour photocopy may be read as real.
