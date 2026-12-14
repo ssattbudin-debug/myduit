@@ -1,0 +1,21 @@
+%%{init: {'theme':'neutral'}}%%
+flowchart TD
+    A([Start: open MyDUIT in phone browser]) --> B[Tap anywhere<br/>unlock camera + voice]
+    B --> C[Load Teachable Machine model]
+    C --> D[Open rear camera]
+    D --> E[Capture frame<br/>centre-crop 224 × 224]
+    E --> F[Classify with TensorFlow.js model]
+    F --> G{Top class is a<br/>banknote?}
+    G -- "No (No Note)" --> H[Reset: ready for next note]
+    G -- Yes --> I{Confidence ≥ 85%?}
+    I -- No --> J[/If unclear > 2.5 s:<br/>voice tip 'hold steady'/]
+    I -- Yes --> L{Stable for ≥ 1 s<br/>and not yet announced?}
+    L -- No --> R
+    L -- Yes --> N{Counting mode?}
+    N -- No --> O[/Speak value<br/>'Sepuluh ringgit' + vibrate/]
+    N -- Yes --> Q[/Add to total, speak value + total<br/>'Jumlah tiga puluh ringgit'/]
+    H --> R((Next<br/>frame))
+    J --> R
+    O --> R
+    Q --> R
+    R -.-> E

@@ -1,0 +1,19 @@
+%%{init: {'theme':'neutral'}}%%
+flowchart LR
+    subgraph T["① Training – Google Teachable Machine"]
+        D1[Banknote photos<br/>RM1 · RM5 · RM10 · RM20 · RM50 · RM100 · No Note] --> D2[Train image model<br/>MobileNet transfer learning]
+        D2 --> D3[Export as TensorFlow.js<br/>model.json + weights.bin + metadata.json]
+    end
+    subgraph W["② MyDUIT web app – runs in the phone browser"]
+        W1[Camera<br/>getUserMedia] --> W2[Pre-processing<br/>centre crop 224 × 224]
+        W2 --> W3[TensorFlow.js +<br/>Teachable Machine library]
+        W3 --> W4[Decision logic<br/>threshold + stable time]
+        W4 --> W5[Web Speech API<br/>BM / English voice]
+        W4 --> W6[Vibration API<br/>1–6 pulses]
+        W4 --> W7[Large high-contrast<br/>display]
+    end
+    subgraph E["③ Evaluation page"]
+        E1[Live trials + held-out<br/>image test set] --> E2[Confusion matrix · accuracy<br/>precision · recall · F1 · response time]
+    end
+    D3 --> W3
+    D3 --> E1

@@ -1,0 +1,9 @@
+Copy the 3 files from your Teachable Machine export into this folder:
+
+  model.json
+  metadata.json
+  weights.bin
+
+(Teachable Machine → Export Model → Tensorflow.js → Download my model → unzip.)
+
+Or skip this and paste your Teachable Machine shareable link in the app's Settings (⚙).

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="MyDUIT – Malaysian Ringgit banknote reader with voice output for the visually impaired">
+  <title>MyDUIT – Pengecam Wang Kertas</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Start overlay: the first tap unlocks camera + speech on mobile browsers -->
+  <button id="startOverlay" class="start-overlay" aria-label="Ketik di mana-mana untuk mula. Tap anywhere to start.">
+    <span class="logo">My<b>DUIT</b></span>
+    <span class="start-big" data-i18n="tapToStart">Ketik di mana-mana untuk mula</span>
+    <span class="start-small">Tap anywhere to start</span>
+    <span class="start-hint">📷 + 🔊</span>
+  </button>
+
+  <div id="demoBanner" class="demo-banner" hidden>
+    DEMO MODE – simulated results, no AI. Keys: 1=RM1 2=RM5 3=RM10 4=RM20 5=RM50 6=RM100 0=no note
+  </div>
+
+  <header class="topbar">
+    <h1 class="logo">My<b>DUIT</b></h1>
+    <div class="top-actions">
+      <button id="btnLang" class="chip" aria-label="Tukar bahasa / Change language">BM</button>
+      <button id="btnSettings" class="chip" aria-label="Tetapan / Settings">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="camera-wrap" id="cameraWrap" aria-label="Kamera. Ketik untuk ulang keputusan.">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="guide-frame" aria-hidden="true"><span data-i18n-ui="placeNote">Letak wang kertas di sini</span></div>
+      <div id="camStatus" class="cam-status" role="status"></div>
+    </section>
+
+    <section class="result" aria-live="polite" aria-atomic="true">
+      <div id="resultValue" class="result-value">—</div>
+      <div id="resultWords" class="result-words" data-i18n="nothingYet">Belum ada wang kertas dikesan</div>
+      <div class="conf" aria-hidden="true"><div id="confBar" class="conf-bar"></div></div>
+      <div id="confText" class="conf-text" aria-hidden="true"></div>
+    </section>
+
+    <section id="totalBox" class="total-box" hidden>
+      <span data-i18n="total">Jumlah</span>:
+      <strong id="totalValue">RM0</strong>
+      <span id="totalCount" class="muted">(0)</span>
+    </section>
+
+    <nav class="controls" aria-label="Kawalan">
+      <button id="btnRepeat" class="big-btn"><span class="ico">🔁</span><span data-i18n-ui="repeat">Ulang</span></button>
+      <button id="btnMode" class="big-btn"><span class="ico">➕</span><span data-i18n-ui="modeBtn">Mod Jumlah</span></button>
+      <button id="btnTotal" class="big-btn" hidden><span class="ico">🧮</span><span data-i18n-ui="sayTotal">Sebut Jumlah</span></button>
+      <button id="btnReset" class="big-btn" hidden><span class="ico">↺</span><span data-i18n-ui="reset">Kosongkan</span></button>
+    </nav>
+
+    <section id="probsBox" class="probs" hidden aria-hidden="true">
+      <h2 data-i18n-ui="probsTitle">Kebarangkalian setiap kelas</h2>
+      <div id="probsList"></div>
+    </section>
+
+    <section class="history">
+      <h2 data-i18n-ui="history">Sejarah</h2>
+      <ol id="historyList"></ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="evaluate.html">📊 <span data-i18n-ui="evalLink">Ujian &amp; Analisis Model</span></a>
+    <span id="modelInfo" class="muted"></span>
+  </footer>
+
+  <!-- Settings dialog -->
+  <dialog id="settingsDlg" class="dlg">
+    <form method="dialog" class="dlg-body">
+      <h2 data-i18n-ui="settings">Tetapan</h2>
+
+      <fieldset>
+        <legend data-i18n-ui="modelSource">Model (Teachable Machine)</legend>
+        <label for="setModelUrl" data-i18n-ui="modelUrlLbl">Pautan model atau folder</label>
+        <input id="setModelUrl" type="text" placeholder="./model/  or  https://teachablemachine.withgoogle.com/models/XXXX/" autocomplete="off">
+        <button type="button" id="btnLoadUrl" class="btn" data-i18n-ui="loadModel">Muat model</button>
+        <label for="setModelFiles" data-i18n-ui="modelFilesLbl">…atau pilih 3 fail (model.json, metadata.json, weights.bin)</label>
+        <input id="setModelFiles" type="file" multiple accept=".json,.bin">
+        <p id="modelMsg" class="muted"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend data-i18n-ui="detection">Pengesanan</legend>
+        <label for="setThreshold"><span data-i18n-ui="threshold">Keyakinan minimum</span>: <b id="thVal"></b></label>
+        <input id="setThreshold" type="range" min="0.5" max="0.99" step="0.01">
+        <label for="setHold"><span data-i18n-ui="hold">Masa stabil</span>: <b id="holdVal"></b></label>
+        <input id="setHold" type="range" min="300" max="3000" step="100">
+        <label class="row"><input id="setFlip" type="checkbox"> <span data-i18n-ui="flip">Cermin imej (jika model dilatih dengan webcam)</span></label>
+        <label class="row"><input id="setRear" type="checkbox"> <span data-i18n-ui="rear">Guna kamera belakang</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend data-i18n-ui="feedback">Maklum balas</legend>
+        <label class="row"><input id="setVoice" type="checkbox"> <span data-i18n-ui="voice">Suara</span></label>
+        <label class="row"><input id="setVibrate" type="checkbox"> <span data-i18n-ui="vibrate">Getaran (RM1 = 1 getaran … RM100 = 6)</span></label>
+        <label class="row"><input id="setGuidance" type="checkbox"> <span data-i18n-ui="guidance">Panduan suara jika tidak jelas</span></label>
+        <label class="row"><input id="setProbs" type="checkbox"> <span data-i18n-ui="showProbs">Tunjuk kebarangkalian (untuk demo)</span></label>
+      </fieldset>
+
+      <div class="dlg-actions">
+        <button type="button" id="btnDefaults" class="btn ghost" data-i18n-ui="defaults">Tetapan asal</button>
+        <button value="close" class="btn" data-i18n-ui="close">Tutup</button>
+      </div>
+    </form>
+  </dialog>
+
+  <canvas id="frame" width="224" height="224" hidden></canvas>
+
+  <script src="lib/tf.min.js"></script>
+  <script src="lib/teachablemachine-image.min.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyDUIT – Model Testing &amp; Performance Analysis</title>
+  <link rel="stylesheet" href="css/evaluate.css">
+</head>
+<body>
+  <header class="head">
+    <div>
+      <h1>My<b>DUIT</b> · Model Testing &amp; Performance Analysis</h1>
+      <p class="sub">Run live trials or test a folder of held-out images. Results build the confusion matrix and accuracy tables for the technical report.</p>
+    </div>
+    <a class="back" href="index.html">← Back to scanner</a>
+  </header>
+
+  <main class="grid">
+    <!-- 1. Model -->
+    <section class="card">
+      <h2>1 · Load model</h2>
+      <label for="modelUrl">Teachable Machine share link or folder</label>
+      <div class="inline">
+        <input id="modelUrl" type="text" placeholder="./model/  or  https://teachablemachine.withgoogle.com/models/XXXX/">
+        <button id="btnLoad" class="btn">Load</button>
+      </div>
+      <label for="modelFiles">…or choose model.json, metadata.json and weights.bin</label>
+      <input id="modelFiles" type="file" multiple accept=".json,.bin">
+      <p id="modelStatus" class="status">No model loaded.</p>
+
+      <h3>Decision settings (same rules as the scanner)</h3>
+      <div class="settings">
+        <label>Confidence threshold <input id="evThreshold" type="number" min="0.5" max="0.99" step="0.01"></label>
+        <label>Stable time (ms) <input id="evHold" type="number" min="0" max="5000" step="100"></label>
+        <label>Trial window (ms) <input id="evWindow" type="number" min="1000" max="15000" step="500" value="4000"></label>
+        <label class="row"><input id="evFlip" type="checkbox"> Mirror image</label>
+        <label class="row"><input id="evRear" type="checkbox"> Rear camera</label>
+      </div>
+    </section>
+
+    <!-- 2. Live trials -->
+    <section class="card wide">
+      <h2>2 · Live trials (camera)</h2>
+      <div class="live">
+        <div class="cam">
+          <video id="video" autoplay playsinline muted></video>
+          <div class="cam-frame"></div>
+          <div id="liveTop" class="live-top">Camera off</div>
+          <button id="btnCam" class="btn">Start camera</button>
+        </div>
+        <div class="trial-form">
+          <p class="lbl">Actual note shown <span class="muted">(click before each trial)</span></p>
+          <div id="actualBtns" class="actual-btns"><span class="muted">Load a model first.</span></div>
+
+          <label for="condition">Test condition</label>
+          <select id="condition">
+            <option>Normal (flat, front, good light)</option>
+            <option>Back side</option>
+            <option>Folded</option>
+            <option>Crumpled</option>
+            <option>Dim light</option>
+            <option>Bright / outdoor light</option>
+            <option>Finger covering part</option>
+            <option>Tilted angle</option>
+            <option>Far distance</option>
+            <option>Busy background</option>
+            <option value="__custom">Custom…</option>
+          </select>
+          <input id="conditionCustom" type="text" placeholder="Describe the condition" hidden>
+
+          <label for="tester">Tester (group member)</label>
+          <input id="tester" type="text" placeholder="e.g. Nurin">
+
+          <button id="btnTrial" class="btn big" disabled>▶ Run trial <span class="kbd">Enter</span></button>
+          <div class="progress"><div id="trialProg"></div></div>
+          <p id="trialMsg" class="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Image test set -->
+    <section class="card">
+      <h2>3 · Test with held-out images</h2>
+      <p class="muted">Put test photos (NOT used in training) into folders named after the classes, e.g.
+        <code>test/RM10/…jpg</code>, <code>test/No Note/…jpg</code>. A sub-folder becomes the condition, e.g.
+        <code>test/RM10/Folded/…jpg</code>. File names like <code>RM10_01.jpg</code> also work.</p>
+      <label for="imgFolder">Choose a folder</label>
+      <input id="imgFolder" type="file" webkitdirectory directory multiple>
+      <label for="imgFiles">…or choose image files</label>
+      <input id="imgFiles" type="file" multiple accept="image/*">
+      <div class="progress"><div id="imgProg"></div></div>
+      <p id="imgMsg" class="status"></p>
+    </section>
+
+    <!-- 4. Results -->
+    <section class="card full" id="results">
+      <div class="res-head">
+        <h2>4 · Results</h2>
+        <div class="filters">
+          <label>Method <select id="fMethod"><option value="">All</option><option value="live">Live trials</option><option value="image">Image test set</option></select></label>
+          <label>Condition <select id="fCond"><option value="">All</option></select></label>
+        </div>
+      </div>
+
+      <div id="tiles" class="tiles"></div>
+
+      <div class="two">
+        <div>
+          <h3>Confusion matrix <span class="muted">(rows = actual, columns = predicted)</span></h3>
+          <div id="cm" class="table-wrap"></div>
+        </div>
+        <div>
+          <h3>Per-class performance</h3>
+          <div id="perClass" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <h3>Accuracy by test condition</h3>
+      <div id="perCond" class="table-wrap"></div>
+
+      <h3>Trial log <span class="muted" id="logCount"></span></h3>
+      <div id="log" class="table-wrap log"></div>
+
+      <div class="actions">
+        <button id="btnCsv" class="btn">⬇ Trials CSV</button>
+        <button id="btnSumCsv" class="btn">⬇ Summary CSV</button>
+        <button id="btnPng" class="btn">⬇ Confusion matrix PNG</button>
+        <button id="btnUndo" class="btn ghost">↶ Undo last</button>
+        <button id="btnClear" class="btn danger">✖ Clear all</button>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="frame" width="224" height="224" hidden></canvas>
+  <canvas id="cmCanvas" hidden></canvas>
+
+  <script src="lib/tf.min.js"></script>
+  <script src="lib/teachablemachine-image.min.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/evaluate.js"></script>
+</body>
+</html>
